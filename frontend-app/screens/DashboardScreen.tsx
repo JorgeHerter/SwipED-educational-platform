@@ -1,13 +1,15 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+import { useState, useEffect } from 'react'
 import { LESSONS, LANGUAGE_EMOJIS, Lesson } from '../lessons'
 
 interface Props {
   studentName: string
+  studentEmail: string
   onSelectLesson: (lesson: Lesson) => void
   onLogout: () => void
 }
 
-export default function DashboardScreen({ studentName, onSelectLesson, onLogout }: Props) {
+export default function DashboardScreen({ studentName, studentEmail, onSelectLesson, onLogout }: Props){
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>

@@ -2,7 +2,7 @@ import { View, Text, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform
 import { useState } from 'react'
 
 interface Props {
-  onLogin: (name: string) => void
+  onLogin: (name: string, email: string) => void  // ← added email
 }
 
 export default function LoginScreen({ onLogin }: Props) {
@@ -19,7 +19,7 @@ export default function LoginScreen({ onLogin }: Props) {
       setError('Enter a valid email address.')
       return
     }
-    onLogin(name.trim())
+    onLogin(name.trim(), email.trim())  // ← added email.trim()
   }
 
   return (

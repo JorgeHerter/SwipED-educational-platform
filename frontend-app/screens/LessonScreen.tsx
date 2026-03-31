@@ -1,5 +1,5 @@
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { LANGUAGE_EMOJIS, LANGUAGE_EXAMPLES, Lesson } from '../lessons'
 import UniversalPlayer from '../components/UniversalPlayer'
 
@@ -15,15 +15,32 @@ const LEVEL_COLORS: Record<Level, string> = {
 interface Props {
   lesson: Lesson
   studentName: string
+  studentEmail: string
   onBack: () => void
 }
 
-export default function LessonScreen({ lesson, studentName, onBack }: Props) {
+export default function LessonScreen({ lesson, studentName, studentEmail, onBack }: Props) {
   const [level, setLevel] = useState<Level>('beginner')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
   const [result, setResult] = useState<any>(null)
+  const [history, setHistory] = useState<any[]>([])
+
+  useEffect(() => {
+    fetchHistory()
+  }, [])
+
+  const fetchHistory = async () => {
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/grades/${studentEmail}`)
+      const data = await res.json()
+      const lessonHistory = data.filter((g: any) => g.lesson_id === lesson.id)
+      setHistory(lessonHistory)
+    } catch (e) {
+      console.log('Could not fetch history')
+    }
+  }
 
   const handleRunCode = async () => {
     if (!code.trim()) {
@@ -36,6 +53,10 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          student_name: studentName,
+          student_email: studentEmail,
+          lesson_id: lesson.id,
+          lesson_title: lesson.title,
           student_code: code,
           assignment_task: lesson.assignmentTask,
           level,
@@ -44,6 +65,7 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
       })
       const data = await response.json()
       setResult(data)
+      fetchHistory()
     } catch (e) {
       setResult({ score: 0, feedback: "Backend unreachable. Check your terminal!" })
     }
@@ -69,7 +91,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
       {!showEditor ? (
         <ScrollView contentContainerStyle={{ padding: 20 }}>
 
-          {/* Back button */}
           <TouchableOpacity
             onPress={onBack}
             style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, marginBottom: 20 }}
@@ -103,6 +124,30 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             </Text>
           </View>
 
+          {/* Past attempts */}
+          {history.length > 0 && (
+            <View style={{ marginBottom: 20 }}>
+              <Text style={{ color: '#aaa', fontSize: 11, fontWeight: 'bold', letterSpacing: 3, marginBottom: 12 }}>
+                YOUR ATTEMPTS
+              </Text>
+              {history.slice(0, 3).map((g, i) => (
+                <View key={g.id} style={{
+                  backgroundColor: '#111', borderRadius: 8, padding: 12,
+                  marginBottom: 8, borderWidth: 1,
+                  borderColor: g.score >= 80 ? '#00FF00' : '#FF4444'
+                }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ color: '#555', fontSize: 12 }}>
+                      {new Date(g.submitted_at).toLocaleDateString()}
+                    </Text>
+                    <Text style={{ color: '#FFD700', fontWeight: 'bold' }}>{g.score}/100</Text>
+                  </View>
+                  <Text style={{ color: '#666', fontSize: 12, marginTop: 4 }}>{g.feedback}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
           <TouchableOpacity
             style={{ backgroundColor: '#FFD700', padding: 16, borderRadius: 8, alignItems: 'center' }}
             onPress={() => setShowEditor(true)}
@@ -114,7 +159,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
       ) : (
         <ScrollView style={{ backgroundColor: '#1a1a1a', padding: 20 }}>
 
-          {/* Editor header */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <Text style={{ color: 'white', fontSize: 22, fontWeight: 'bold' }}>
               {LANGUAGE_EMOJIS[lesson.language]} Editor
@@ -124,7 +168,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             </TouchableOpacity>
           </View>
 
-          {/* Task card */}
           <View style={{ backgroundColor: '#111', borderRadius: 8, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#222' }}>
             <Text style={{ color: '#555', fontSize: 11, marginBottom: 2 }}>TASK</Text>
             <Text style={{ color: '#aaa', fontSize: 14 }}>{lesson.assignmentTask}</Text>
@@ -134,7 +177,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             </Text>
           </View>
 
-          {/* Level selector */}
           <Text style={{ color: '#aaa', fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>LEVEL</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
             {LEVELS.map((l) => (
@@ -153,7 +195,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             ))}
           </View>
 
-          {/* Code input */}
           <Text style={{ color: '#aaa', fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>YOUR CODE</Text>
           <TextInput
             value={code}
@@ -170,7 +211,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             }}
           />
 
-          {/* Submit */}
           <TouchableOpacity
             style={{
               backgroundColor: code.trim() ? '#FFD700' : '#333',
@@ -187,7 +227,6 @@ export default function LessonScreen({ lesson, studentName, onBack }: Props) {
             }
           </TouchableOpacity>
 
-          {/* Results */}
           {result && (
             <View style={{
               marginTop: 20, padding: 15, borderRadius: 10,

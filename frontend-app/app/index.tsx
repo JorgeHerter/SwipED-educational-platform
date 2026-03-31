@@ -9,13 +9,15 @@ type Screen = 'login' | 'dashboard' | 'lesson'
 export default function App() {
   const [screen, setScreen] = useState<Screen>('login')
   const [studentName, setStudentName] = useState<string | null>(null)
+  const [studentEmail, setStudentEmail] = useState<string | null>(null)
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null)
 
   if (screen === 'login') {
     return (
       <LoginScreen
-        onLogin={(name: string) => {
+        onLogin={(name, email) => {
           setStudentName(name)
+          setStudentEmail(email)
           setScreen('dashboard')
         }}
       />
@@ -26,12 +28,14 @@ export default function App() {
     return (
       <DashboardScreen
         studentName={studentName || 'Student'}
-        onSelectLesson={(lesson: Lesson) => {
+        studentEmail={studentEmail || ''}
+        onSelectLesson={(lesson) => {
           setActiveLesson(lesson)
           setScreen('lesson')
         }}
         onLogout={() => {
           setStudentName(null)
+          setStudentEmail(null)
           setScreen('login')
         }}
       />
@@ -42,6 +46,7 @@ export default function App() {
     <LessonScreen
       lesson={activeLesson!}
       studentName={studentName || 'Student'}
+      studentEmail={studentEmail || ''}
       onBack={() => setScreen('dashboard')}
     />
   )
